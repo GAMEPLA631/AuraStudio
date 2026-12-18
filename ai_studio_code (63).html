@@ -1,0 +1,530 @@
+<!DOCTYPE html>
+<html lang="sk">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>AURA STUDIO — Mobile DAW</title>
+<style>
+:root{--glass:rgba(18,18,32,.72);--brd:rgba(255,255,255,.14);--txt:#f8f9ff;--mut:#9aa0bc;--rb:linear-gradient(135deg,#ff2a85,#ff7a00,#ffe600,#00f5a0,#00d9f5,#9d4edd);--rbs:linear-gradient(135deg,rgba(255,42,133,.32),rgba(0,217,245,.32),rgba(157,78,221,.32))}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+body{font-family:Inter,-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;background:#040408;color:var(--txt);min-height:100vh;display:flex;align-items:center;justify-content:center;overflow:hidden}
+.bg-aurora{position:fixed;inset:0;pointer-events:none;z-index:0;background:radial-gradient(circle at 15% 15%,rgba(255,42,133,.28),transparent 45%),radial-gradient(circle at 85% 80%,rgba(0,217,245,.25),transparent 45%),radial-gradient(circle at 50% 45%,rgba(157,78,221,.22),transparent 55%)}
+.phone{position:relative;z-index:2;padding:10px;border-radius:46px;background:linear-gradient(145deg,#2a2a3e,#0e0e18 50%,#232336);box-shadow:0 28px 75px rgba(0,0,0,.85),0 0 0 1px rgba(255,255,255,.15);max-width:96vw;max-height:96vh;display:flex}
+.phone::before{content:"";position:absolute;inset:-2px;border-radius:48px;background:var(--rb);opacity:.38;z-index:-1;filter:blur(8px);animation:hue 12s linear infinite}
+@keyframes hue{to{filter:blur(8px) hue-rotate(360deg)}}
+.screen-wrap{width:min(386px,92vw);height:min(800px,92vh);border-radius:38px;background:#07070d;position:relative;overflow:hidden;display:flex;flex-direction:column;border:1px solid rgba(255,255,255,.08)}
+@media(max-width:460px){.phone{padding:0;border-radius:0;max-width:100vw;max-height:100vh}.phone::before{display:none}.screen-wrap{width:100vw;height:100vh;border-radius:0;border:none}}
+.mesh{position:absolute;inset:0;pointer-events:none;background:radial-gradient(circle at 15% 15%,rgba(255,42,133,.24),transparent 45%),radial-gradient(circle at 85% 20%,rgba(0,217,245,.22),transparent 45%),radial-gradient(circle at 50% 85%,rgba(157,78,221,.26),transparent 50%)}
+.status{position:relative;z-index:30;height:40px;padding:8px 18px 0;display:flex;align-items:center;justify-content:space-between;font-size:11px;font-weight:700;flex-shrink:0}
+.island{position:absolute;left:50%;top:8px;transform:translateX(-50%);width:104px;height:24px;background:#000;border-radius:16px;display:flex;align-items:center;justify-content:space-between;padding:0 9px;border:1px solid rgba(255,255,255,.1);transition:.3s}
+.island.rec{width:136px;border-color:#ff3355;box-shadow:0 0 14px rgba(255,51,85,.5)}
+.di-dot{width:7px;height:7px;border-radius:50%;background:#1c1c2a}.island.rec .di-dot{background:#ff3355;animation:blk 1s infinite}
+.di-txt{font-size:9px;font-weight:800;opacity:0}.island.rec .di-txt{opacity:1}
+@keyframes blk{50%{opacity:.25}}
+.home-bar{position:absolute;bottom:6px;left:50%;transform:translateX(-50%);width:116px;height:4px;border-radius:4px;background:rgba(255,255,255,.3);z-index:40;pointer-events:none}
+.viewport{position:relative;z-index:10;flex:1;overflow:hidden;min-height:0}
+.scr{position:absolute;inset:0;padding:10px 14px 20px;display:flex;flex-direction:column;opacity:0;pointer-events:none;transform:translateY(12px);transition:.35s cubic-bezier(.22,1,.36,1);overflow-y:auto;scrollbar-width:none}
+.scr::-webkit-scrollbar{display:none}.scr.active{opacity:1;pointer-events:auto;transform:none}
+.card{background:var(--glass);backdrop-filter:blur(18px);border:1px solid var(--brd);border-radius:20px;padding:14px}
+.rb-txt{background:var(--rb);background-size:200% auto;-webkit-background-clip:text;-webkit-text-fill-color:transparent;animation:gr 5s linear infinite}
+@keyframes gr{to{background-position:200% center}}
+.btn-rb{border:none;border-radius:14px;padding:12px 16px;font-weight:700;font-size:13px;color:#fff;cursor:pointer;background:var(--rb);background-size:200% 200%;animation:gr 4s ease infinite;box-shadow:0 6px 20px rgba(255,42,133,.3);display:inline-flex;align-items:center;justify-content:center;gap:6px}
+.btn-rb:active{transform:scale(.96)}
+.btn-gl{border:1px solid var(--brd);background:rgba(255,255,255,.07);color:var(--txt);border-radius:12px;padding:9px 12px;font-weight:600;font-size:12px;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:5px}
+.btn-gl:active{transform:scale(.96)}
+.inp-g{display:flex;flex-direction:column;gap:4px;margin-bottom:10px}
+.inp-g label{font-size:10px;font-weight:700;color:var(--mut);text-transform:uppercase}
+.inp{width:100%;padding:10px 12px;border-radius:12px;border:1px solid var(--brd);background:rgba(5,5,12,.7);color:#fff;font-size:13px;outline:none}
+.inp:focus{border-color:#00d9f5}
+/* Intro */
+#scr-intro{justify-content:space-between;align-items:center;text-align:center;padding-top:22px;padding-bottom:28px}
+.orb{position:relative;width:144px;height:144px;display:flex;align-items:center;justify-content:center}
+.ring{position:absolute;inset:0;border-radius:50%;padding:3px;background:var(--rb);-webkit-mask:linear-gradient(#fff 0 0) content-box,linear-gradient(#fff 0 0);-webkit-mask-composite:xor;mask-composite:exclude;animation:spin 7s linear infinite}
+.ring.r2{inset:12px;animation-direction:reverse;opacity:.7}@keyframes spin{to{transform:rotate(360deg)}}
+.core{width:96px;height:96px;border-radius:50%;background:rgba(15,15,28,.9);display:flex;align-items:center;justify-content:center;gap:4px;box-shadow:0 0 35px rgba(0,217,245,.3)}
+.bar{width:5px;border-radius:3px;background:var(--rb);animation:eq 1s ease-in-out infinite alternate}
+.bar:nth-child(1){height:16px}.bar:nth-child(2){height:32px;animation-delay:.2s}.bar:nth-child(3){height:40px;animation-delay:.4s}.bar:nth-child(4){height:26px;animation-delay:.1s}.bar:nth-child(5){height:18px;animation-delay:.3s}
+@keyframes eq{0%{transform:scaleY(.4)}100%{transform:scaleY(1.1)}}
+.pills{display:flex;flex-wrap:wrap;justify-content:center;gap:6px;margin:14px 0}
+.pill{font-size:10px;font-weight:600;padding:5px 9px;border-radius:99px;background:rgba(255,255,255,.06);border:1px solid var(--brd)}
+/* Auth & Projects */
+.tabs{display:grid;grid-template-columns:1fr 1fr;gap:5px;background:rgba(0,0,0,.4);padding:4px;border-radius:14px;margin-bottom:12px}
+.tab{border:none;background:transparent;color:var(--mut);padding:8px;border-radius:10px;font-weight:700;font-size:12px;cursor:pointer}
+.tab.active{background:var(--rbs);color:#fff;border:1px solid rgba(255,255,255,.18)}
+.proj-item{display:flex;align-items:center;justify-content:space-between;padding:11px 12px;border-radius:15px;background:rgba(255,255,255,.05);border:1px solid var(--brd);cursor:pointer;margin-top:8px}
+/* Studio */
+#scr-studio{padding:4px 10px 16px;overflow:hidden}
+.top-bar{display:flex;align-items:center;justify-content:space-between;gap:6px;padding-bottom:6px;flex-shrink:0}
+.title-inp{background:transparent;border:1px solid transparent;color:#fff;font-weight:800;font-size:13px;flex:1;min-width:0;padding:4px 6px;border-radius:8px;outline:none}
+.title-inp:focus{border-color:#00d9f5;background:rgba(0,0,0,.4)}
+.transport{background:rgba(14,14,24,.88);border:1px solid var(--brd);border-radius:18px;padding:9px 11px;margin-bottom:8px;flex-shrink:0}
+.t-row{display:flex;align-items:center;justify-content:space-between;margin-bottom:6px}
+.t-disp{font-family:monospace;font-size:14px;font-weight:800}
+.badge{font-size:10px;font-weight:700;padding:3px 7px;border-radius:99px;background:rgba(0,217,245,.15);color:#7eeeff;border:1px solid rgba(0,217,245,.3)}
+.badge.warn{background:rgba(255,122,0,.18);color:#ffb86c;border-color:rgba(255,122,0,.4)}
+.scrub{width:100%;-webkit-appearance:none;height:5px;border-radius:5px;background:rgba(255,255,255,.14);outline:none;margin-bottom:8px;cursor:pointer}
+.scrub::-webkit-slider-thumb{-webkit-appearance:none;width:13px;height:13px;border-radius:50%;background:#fff;box-shadow:0 0 8px #00d9f5}
+.t-ctrls{display:flex;justify-content:space-between;align-items:center}
+.t-btn{width:36px;height:36px;border-radius:12px;border:1px solid var(--brd);background:rgba(255,255,255,.06);color:#fff;cursor:pointer;font-size:13px;display:flex;align-items:center;justify-content:center}
+.t-btn.active{background:rgba(0,217,245,.22);border-color:#00d9f5;color:#00d9f5}
+.t-rec{width:44px;height:38px;border-radius:13px;border:1px solid rgba(255,51,85,.6);background:rgba(255,51,85,.2);cursor:pointer;display:flex;align-items:center;justify-content:center}
+.t-rec i{width:14px;height:14px;border-radius:50%;background:#ff3355;display:block;transition:.2s}
+.t-rec.on{background:#ff3355;animation:prec 1s infinite}.t-rec.on i{background:#fff;border-radius:3px;width:12px;height:12px}
+@keyframes prec{0%{box-shadow:0 0 0 0 rgba(255,51,85,.7)}70%{box-shadow:0 0 0 10px transparent}100%{box-shadow:none}}
+.s-body{flex:1;overflow-y:auto;scrollbar-width:none;padding-bottom:8px}.s-body::-webkit-scrollbar{display:none}
+.panel{display:none;flex-direction:column;gap:9px}.panel.active{display:flex}
+.track{border-radius:16px;padding:9px 10px;background:rgba(18,19,32,.8);border:1px solid var(--brd)}
+.track.armed{border-color:#ff2a85;box-shadow:0 0 14px rgba(255,42,133,.2)}
+.track.beat{border-color:rgba(0,217,245,.4);background:linear-gradient(135deg,rgba(0,217,245,.08),rgba(157,78,221,.08),rgba(16,16,28,.9))}
+.tr-hdr{display:flex;align-items:center;justify-content:space-between;gap:6px;margin-bottom:6px}
+.tr-name{font-size:12px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.m-btn{border:1px solid var(--brd);background:rgba(255,255,255,.06);color:#d7dcf5;font-size:9px;font-weight:800;padding:3px 6px;border-radius:7px;cursor:pointer}
+.m-btn.m{background:#ff7a00;color:#000}.m-btn.s{background:#ffe600;color:#000}.m-btn.a{background:#ff2a85;color:#fff}
+.wbox{position:relative;height:48px;border-radius:10px;background:rgba(5,5,12,.75);overflow:hidden;margin-bottom:7px}
+.wcan{width:100%;height:100%;display:block}
+.ph{position:absolute;top:0;bottom:0;width:2px;background:#fff;box-shadow:0 0 6px #00d9f5;left:0;pointer-events:none}
+.wempty{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:10px;color:var(--mut);pointer-events:none;text-align:center;padding:0 8px}
+.sl-row{display:flex;align-items:center;gap:8px;font-size:10px;color:var(--mut)}
+.sl{flex:1;-webkit-appearance:none;height:4px;border-radius:4px;background:rgba(255,255,255,.16);outline:none}
+.sl::-webkit-slider-thumb{-webkit-appearance:none;width:11px;height:11px;border-radius:50%;background:#00d9f5;cursor:pointer}
+.vu{display:flex;align-items:center;gap:8px;padding:7px 10px;border-radius:12px;background:rgba(10,10,20,.8);border:1px solid var(--brd)}
+.vu-bg{flex:1;height:7px;border-radius:6px;background:rgba(255,255,255,.08);overflow:hidden}
+.vu-fill{height:100%;width:0%;background:linear-gradient(90deg,#00f5a0,#ffe600,#ff2a85);transition:width .05s linear}
+.dock{display:grid;grid-template-columns:repeat(3,1fr);gap:5px;padding:5px;background:rgba(10,10,18,.94);border:1px solid var(--brd);border-radius:16px;flex-shrink:0}
+.d-btn{border:none;background:transparent;color:var(--mut);padding:6px;border-radius:11px;font-size:10px;font-weight:700;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:2px}
+.d-btn.active{background:var(--rbs);color:#fff;border:1px solid rgba(255,255,255,.18)}
+.p-grid{display:grid;grid-template-columns:1fr 1fr;gap:7px}
+.p-chip{padding:8px;border-radius:12px;border:1px solid var(--brd);background:rgba(255,255,255,.05);color:#fff;text-align:left;cursor:pointer}
+.p-chip.active{border-color:#00f5a0;background:rgba(0,245,160,.16)}
+.fx-row{margin-bottom:8px;font-size:11px}.fx-top{display:flex;justify-content:space-between;margin-bottom:3px;font-weight:600}
+.sw-row{display:flex;justify-content:space-between;align-items:center;font-size:11px;padding:6px 0}
+.sw{width:38px;height:20px;border-radius:99px;background:rgba(255,255,255,.18);position:relative;cursor:pointer}.sw.on{background:#00f5a0}
+.sw::after{content:"";position:absolute;top:2px;left:2px;width:16px;height:16px;border-radius:50%;background:#fff;transition:.2s}.sw.on::after{transform:translateX(18px)}
+.cnt{position:absolute;inset:0;z-index:50;background:rgba(5,5,12,.8);backdrop-filter:blur(8px);display:none;flex-direction:column;align-items:center;justify-content:center}
+.cnt.show{display:flex}.cnt-num{font-size:74px;font-weight:900}
+.toast{position:absolute;top:46px;left:14px;right:14px;z-index:70;padding:10px 12px;border-radius:12px;background:rgba(14,15,28,.95);border:1px solid rgba(0,217,245,.55);font-size:11px;font-weight:600;text-align:center;opacity:0;transform:translateY(-12px);pointer-events:none;transition:.28s}
+.toast.show{opacity:1;transform:none}
+</style>
+</head>
+<body>
+<div class="bg-aurora"></div>
+<div class="phone">
+  <div class="screen-wrap">
+    <div class="mesh"></div>
+    <div class="status">
+      <span id="clk">12:00</span>
+      <div class="island" id="di"><div class="di-dot"></div><span class="di-txt">REC</span><div class="di-dot"></div></div>
+      <span>5G 🎧 100%</span>
+    </div>
+    <div class="toast" id="toast"></div>
+    <div class="cnt" id="cntOv"><div class="cnt-num rb-txt" id="cntNum">3</div><div style="font-size:12px;color:var(--mut)">Priprav hlas a slúchadlá...</div></div>
+
+    <div class="viewport">
+      <!-- 1. INTRO -->
+      <section class="scr active" id="scr-intro">
+        <div style="font-size:10px;letter-spacing:2px;font-weight:800;color:#00d9f5">NEXT-GEN MOBILE DAW</div>
+        <div class="orb"><div class="ring"></div><div class="ring r2"></div><div class="core"><div class="bar"></div><div class="bar"></div><div class="bar"></div><div class="bar"></div><div class="bar"></div></div></div>
+        <div>
+          <h1 style="font-size:28px;font-weight:900;margin-bottom:8px"><span class="rb-txt">AURA STUDIO</span></h1>
+          <p style="font-size:12px;color:var(--mut);line-height:1.45">Mobilné štúdio v štýle BandLab. Nahraj beat, pripoj slúchadlá a vytvor profesionálny Poly Song s IndexedDB databázou.</p>
+          <div class="pills">
+            <span class="pill">🎙️ Mikrofón + Slúchadlá</span><span class="pill">🌈 Dúhový DSP</span>
+            <span class="pill">⏱️ Auto-Stop podľa beatu</span><span class="pill">💾 IndexedDB</span><span class="pill">💿 48kHz WAV</span>
+          </div>
+        </div>
+        <button class="btn-rb" style="width:100%" id="btnEnter">Vstúpiť do štúdia ➔</button>
+      </section>
+
+      <!-- 2. AUTH -->
+      <section class="scr" id="scr-auth" style="justify-content:center;gap:12px">
+        <div style="text-align:center">
+          <h2 class="rb-txt" style="font-size:22px;font-weight:900">AURA ÚČET</h2>
+          <span style="font-size:10px;color:#00f5a0">● IndexedDB Local Database (Zero LocalStorage)</span>
+        </div>
+        <div class="card">
+          <div class="tabs">
+            <button class="tab active" id="tLog">Prihlásenie</button>
+            <button class="tab" id="tReg">Registrácia</button>
+          </div>
+          <form id="fLog">
+            <div class="inp-g"><label>Meno / Login</label><input class="inp" id="lUser" required placeholder="DJ_Aura"></div>
+            <div class="inp-g"><label>Heslo</label><input type="password" class="inp" id="lPass" required placeholder="••••"></div>
+            <button class="btn-rb" style="width:100%">Prihlásiť sa</button>
+          </form>
+          <form id="fReg" style="display:none">
+            <div class="inp-g"><label>Umelecké meno</label><input class="inp" id="rUser" required minlength="3" placeholder="Tvoje meno"></div>
+            <div class="inp-g"><label>E-mail</label><input type="email" class="inp" id="rMail" required placeholder="studio@aura.sk"></div>
+            <div class="inp-g"><label>Heslo</label><input type="password" class="inp" id="rPass" required minlength="4" placeholder="Min. 4 znaky"></div>
+            <button class="btn-rb" style="width:100%">Vytvoriť profil</button>
+          </form>
+        </div>
+        <button class="btn-gl" id="btnBackIntro" style="align-self:center">← Späť</button>
+      </section>
+
+      <!-- 3. PROJECTS -->
+      <section class="scr" id="scr-proj">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px">
+          <div style="display:flex;align-items:center;gap:8px">
+            <div id="uAv" style="width:34px;height:34px;border-radius:50%;background:var(--rb);color:#000;font-weight:900;display:flex;align-items:center;justify-content:center">A</div>
+            <div><div id="uName" style="font-size:13px;font-weight:800">Umelec</div><div style="font-size:10px;color:#00f5a0">IndexedDB Sync</div></div>
+          </div>
+          <button class="btn-gl" id="btnOut">Odhlásiť</button>
+        </div>
+        <div class="card" style="background:var(--rbs);margin-bottom:12px">
+          <div style="font-size:12px;font-weight:800;margin-bottom:4px">Nový hudobný projekt</div>
+          <div style="font-size:11px;color:#e5e8ff;margin-bottom:10px">Nahraj beat, spievaj do slúchadiel v neobmedzených vrstvách a exportuj Poly Song.</div>
+          <button class="btn-rb" style="width:100%" id="btnNewP">+ Vytvoriť nový Song</button>
+        </div>
+        <div style="font-size:11px;font-weight:800;color:var(--mut);text-transform:uppercase">Moje projekty (<span id="pCnt">0</span>)</div>
+        <div id="pList"></div>
+      </section>
+
+      <!-- 4. STUDIO DAW -->
+      <section class="scr" id="scr-studio">
+        <div class="top-bar">
+          <button class="btn-gl" id="btnExit" style="padding:6px 9px">◀ Späť</button>
+          <input class="title-inp" id="pTitle" value="Nový Hit">
+          <button class="btn-rb" id="btnSave" style="padding:6px 10px;font-size:11px">💾 Uložiť</button>
+        </div>
+
+        <div class="transport">
+          <div class="t-row">
+            <div class="t-disp"><span id="tCur" class="rb-txt">00:00.0</span> <span style="color:var(--mut);font-size:11px">/ <span id="tTot">00:00.0</span></span></div>
+            <span class="badge warn" id="bBadge">Najprv nahraj Beat</span>
+          </div>
+          <input type="range" class="scrub" id="scrub" min="0" max="180" step="0.05" value="0">
+          <div class="t-ctrls">
+            <div style="display:flex;gap:5px">
+              <button class="t-btn" id="bStop">⏹</button>
+              <button class="t-btn" id="bPlay">▶</button>
+              <button class="t-rec" id="bRec"><i></i></button>
+            </div>
+            <div style="display:flex;gap:5px">
+              <button class="t-btn" id="bMon" title="Slúchadlá Odposluch">🎧</button>
+              <button class="t-btn active" id="bCnt" style="font-size:10px;font-weight:800">3s</button>
+              <button class="t-btn" id="bMet">🥁</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="s-body">
+          <!-- TRACKS -->
+          <div class="panel active" id="pan-tracks">
+            <div class="vu">
+              <span style="font-size:10px;font-weight:800;color:#ff2a85">🎙️ MIC</span>
+              <div class="vu-bg"><div class="vu-fill" id="vuFill"></div></div>
+              <span id="micSt" style="font-size:10px;color:var(--mut)">Ready</span>
+            </div>
+
+            <div class="track beat">
+              <div class="tr-hdr">
+                <span class="tr-name" id="bName">🎵 Beat (Žiadny)</span>
+                <div style="display:flex;gap:4px"><button class="m-btn" id="bMute">M</button><button class="m-btn" id="bSolo">S</button></div>
+              </div>
+              <div class="wbox">
+                <canvas class="wcan" id="bCan"></canvas><div class="ph"></div>
+                <div class="wempty" id="bEmp">Nahraj MP3/WAV beat alebo vygeneruj 3:00 Pro Beat</div>
+              </div>
+              <div style="display:flex;gap:6px;margin-bottom:7px">
+                <label class="btn-gl" style="flex:1;padding:6px;font-size:11px">📁 Nahrať Beat<input type="file" id="fBeat" accept="audio/*" hidden></label>
+                <button class="btn-gl" id="bGen" style="flex:1;padding:6px;font-size:11px;color:#7eeeff;border-color:rgba(0,217,245,.4)">⚡ 3:00 Pro Beat</button>
+              </div>
+              <div class="sl-row"><span>Hlas</span><input type="range" class="sl" id="bVol" min="0" max="1.3" step="0.01" value="0.85"><span id="bVolT">85%</span></div>
+            </div>
+
+            <div id="vList" style="display:flex;flex-direction:column;gap:8px"></div>
+            <button class="btn-gl" id="bAddV" style="width:100%;border-style:dashed;border-color:rgba(255,42,133,.5);color:#ff8cc0">+ Pridať hlasovú stopu (Vokál / Harmónia)</button>
+          </div>
+
+          <!-- FX -->
+          <div class="panel" id="pan-fx">
+            <div class="card" style="padding:11px">
+              <div style="font-size:11px;font-weight:800;margin-bottom:7px">🎛️ Vokálne Presety (BandLab Style)</div>
+              <div class="p-grid" id="pGrid">
+                <button class="p-chip active" data-p="studio"><b style="font-size:11px">✨ Studio Pro</b><div style="font-size:9px;color:var(--mut)">EQ + Reverb + Komp</div></button>
+                <button class="p-chip" data-p="poly"><b style="font-size:11px">🌈 Poly Wide</b><div style="font-size:9px;color:var(--mut)">Stereo Doubler</div></button>
+                <button class="p-chip" data-p="trap"><b style="font-size:11px">🔥 Trap / Pop</b><div style="font-size:9px;color:var(--mut)">Výšky + Delay</div></button>
+                <button class="p-chip" data-p="raw"><b style="font-size:11px">🎙️ Čistý Hlas</b><div style="font-size:9px;color:var(--mut)">Bez efektov</div></button>
+              </div>
+            </div>
+            <div class="card" style="padding:11px">
+              <div class="fx-row"><div class="fx-top"><span>Poly Stereo Doubler</span><span id="vDbl">45%</span></div><input type="range" class="sl" id="fDbl" min="0" max="1" step="0.01" value="0.45"></div>
+              <div class="fx-row"><div class="fx-top"><span>Štúdiový Reverb</span><span id="vRev">28%</span></div><input type="range" class="sl" id="fRev" min="0" max="1" step="0.01" value="0.28"></div>
+              <div class="fx-row"><div class="fx-top"><span>Echo / Delay</span><span id="vDel">15%</span></div><input type="range" class="sl" id="fDel" min="0" max="0.8" step="0.01" value="0.15"></div>
+              <div class="fx-row"><div class="fx-top"><span>Jasnosť hlasu (EQ)</span><span id="vEq">+4 dB</span></div><input type="range" class="sl" id="fEq" min="-4" max="10" step="0.5" value="4"></div>
+              <div class="fx-row" style="margin:0"><div class="fx-top"><span>Kompresor & Limiter</span><span id="vCmp">70%</span></div><input type="range" class="sl" id="fCmp" min="0" max="1" step="0.01" value="0.7"></div>
+            </div>
+            <div class="card" style="padding:11px">
+              <div class="sw-row"><span>🎧 Štúdiový mikrofón (Slúchadlá)</span><div class="sw on" id="swMic"></div></div>
+              <div class="fx-row" style="margin:6px 0 0"><div class="fx-top"><span>Sync Latencia</span><span id="vLat">45 ms</span></div><input type="range" class="sl" id="fLat" min="0" max="250" step="5" value="45"></div>
+            </div>
+          </div>
+
+          <!-- EXPORT -->
+          <div class="panel" id="pan-export">
+            <div class="card" style="background:var(--rbs)">
+              <div style="font-size:14px;font-weight:900;margin-bottom:5px">🚀 Mastering & Poly Song Export</div>
+              <p style="font-size:11px;color:#e8ebff;line-height:1.4;margin-bottom:10px">Zmixuje Beat a všetky hlasové stopy cez 48kHz Offline Mastering (EQ, Kompresia, Poly Doubler, Reverb, Limiter) do profesionálneho WAV súboru.</p>
+              <button class="btn-rb" style="width:100%" id="bExp">✨ Spracovať & Exportovať</button>
+              <div id="exProg" style="display:none;margin-top:10px">
+                <div id="exTxt" style="font-size:10px;font-weight:700;margin-bottom:4px">Spracúvam...</div>
+                <div class="vu-bg"><div class="vu-fill" id="exBar" style="background:var(--rb)"></div></div>
+              </div>
+            </div>
+            <div class="card" id="exRes" style="display:none">
+              <div style="display:flex;justify-content:space-between;font-size:11px;margin-bottom:8px"><b style="color:#00f5a0">✔ Poly Song hotový!</b><span id="exMeta" style="color:var(--mut)"></span></div>
+              <audio id="exAud" controls style="width:100%;height:36px;margin-bottom:8px"></audio>
+              <button class="btn-rb" id="bDl" style="width:100%;padding:10px;font-size:12px">⬇ Stiahnuť WAV (48kHz Stereo)</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="dock">
+          <button class="d-btn active" data-pan="tracks"><span>🎚️</span><span>Stopy</span></button>
+          <button class="d-btn" data-pan="fx"><span>✨</span><span>Štúdio FX</span></button>
+          <button class="d-btn" data-pan="export"><span>💿</span><span>Export</span></button>
+        </div>
+      </section>
+    </div>
+    <div class="home-bar"></div>
+  </div>
+</div>
+
+<script>
+const $=id=>document.getElementById(id),qs=s=>document.querySelectorAll(s);
+const DB={db:null,init:()=>new Promise((res,rej)=>{const r=indexedDB.open('AuraStudioDB',1);r.onupgradeneeded=e=>{const d=e.target.result;if(!d.objectStoreNames.contains('u'))d.createObjectStore('u',{keyPath:'username'});if(!d.objectStoreNames.contains('s'))d.createObjectStore('s',{keyPath:'id'});if(!d.objectStoreNames.contains('p'))d.createObjectStore('p',{keyPath:'id'}).createIndex('owner','owner',{unique:false})};r.onsuccess=e=>{DB.db=e.target.result;res()};r.onerror=e=>rej(e.target.error)}),
+get:(s,k)=>new Promise((r,j)=>{const q=DB.db.transaction(s).objectStore(s).get(k);q.onsuccess=()=>r(q.result||null);q.onerror=()=>j(q.error)}),
+put:(s,v)=>new Promise((r,j)=>{const q=DB.db.transaction(s,'readwrite').objectStore(s).put(v);q.onsuccess=()=>r(1);q.onerror=()=>j(q.error)}),
+del:(s,k)=>new Promise((r,j)=>{const q=DB.db.transaction(s,'readwrite').objectStore(s).delete(k);q.onsuccess=()=>r(1);q.onerror=()=>j(q.error)}),
+byOwner:o=>new Promise((r,j)=>{const q=DB.db.transaction('p').objectStore('p').index('owner').getAll(o);q.onsuccess=()=>r((q.result||[]).sort((a,b)=>b.upd-a.upd));q.onerror=()=>j(q.error)})};
+
+async function hashPw(s){if(crypto?.subtle){const b=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(s+'_aura'));return [...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join('')}let h=2166136261;for(let i=0;i<s.length;i++){h^=s.charCodeAt(i);h+=(h<<1)+(h<<4)+(h<<7)+(h<<8)+(h<<24)}return 'f_'+(h>>>0).toString(16)}
+const fmtT=s=>(!isFinite(s)||s<0)?'00:00.0':`${String(Math.floor(s/60)).padStart(2,'0')}:${String(Math.floor(s%60)).padStart(2,'0')}.${Math.floor((s%1)*10)}`;
+let tt;const toast=(m,d=2800)=>{$('toast').textContent=m;$('toast').classList.add('show');clearTimeout(tt);tt=setTimeout(()=>$('toast').classList.remove('show'),d)};
+const go=id=>{qs('.scr').forEach(x=>x.classList.remove('active'));$(id).classList.add('active')};
+setInterval(()=>{const d=new Date();$('clk').textContent=`${String(d.getHours()).padStart(2,'0')}:${String(d.getMinutes()).padStart(2,'0')}`},10000);
+
+const S={user:null,proj:null,beatBuf:null,vBufs:{},playing:false,rec:false,ph:0,cnt:true,met:false,mon:false,stuMic:true,master:null,
+fx:{p:'studio',dbl:.45,rev:.28,del:.15,eq:4,cmp:.7,lat:45}};
+const COLS=['#ff2a85','#00f5a0','#ffe600','#9d4edd','#ff7a00','#00d9f5'];
+let actx=null,imp=null,micS=null,micA=null,monG=null,mRec=null,chunks=[],srcs=[],pStart=0,pOff=0,raf=0,autoT=0,metT=0,recTid=null,recPh=0;
+
+function ensureCtx(){if(!actx){actx=new(window.AudioContext||window.webkitAudioContext)({sampleRate:48000});imp=mkImp(actx,1.8,2.5)}if(actx.state==='suspended')actx.resume();return actx}
+function mkImp(c,d,dec){const r=c.sampleRate,l=Math.floor(r*d),b=c.createBuffer(2,l,r);for(let ch=0;ch<2;ch++){const a=b.getChannelData(ch);for(let i=0;i<l;i++)a[i]=(Math.random()*2-1)*Math.pow(1-i/l,dec)}return b}
+
+function dspChain(c,dst,fx,ib){
+  const inp=c.createGain(),hpf=c.createBiquadFilter(),peq=c.createBiquadFilter(),air=c.createBiquadFilter(),cmp=c.createDynamicsCompressor(),mk=c.createGain();
+  hpf.type='highpass';hpf.frequency.value=85;
+  peq.type='peaking';peq.frequency.value=3400;peq.gain.value=fx.eq;
+  air.type='highshelf';air.frequency.value=9500;air.gain.value=Math.max(0,fx.eq*.5);
+  cmp.threshold.value=-10-fx.cmp*20;cmp.ratio.value=2+fx.cmp*6;cmp.attack.value=.004;cmp.release.value=.16;
+  mk.gain.value=1+fx.cmp*.5;
+  inp.connect(hpf);hpf.connect(peq);peq.connect(air);air.connect(cmp);cmp.connect(mk);mk.connect(dst);
+  if(fx.dbl>.02){const m=c.createChannelMerger(2),dL=c.createDelay(),dR=c.createDelay(),lfo=c.createOscillator(),lg=c.createGain(),dg=c.createGain();
+    dL.delayTime.value=.014;dR.delayTime.value=.023;lfo.frequency.value=1.6;lg.gain.value=.0018;lfo.connect(lg);lg.connect(dL.delayTime);lg.connect(dR.delayTime);lfo.start(0);
+    dg.gain.value=fx.dbl*.45;mk.connect(dL);mk.connect(dR);dL.connect(m,0,0);dR.connect(m,0,1);m.connect(dg);dg.connect(dst)}
+  if(fx.rev>.01&&ib){const cv=c.createConvolver(),lp=c.createBiquadFilter(),rg=c.createGain();cv.buffer=ib;lp.type='lowpass';lp.frequency.value=5500;rg.gain.value=fx.rev*.55;mk.connect(cv);cv.connect(lp);lp.connect(rg);rg.connect(dst)}
+  if(fx.del>.01){const dl=c.createDelay(1),fb=c.createGain(),dg=c.createGain();dl.delayTime.value=.25;fb.gain.value=.32;dg.gain.value=fx.del*.45;mk.connect(dl);dl.connect(fb);fb.connect(dl);dl.connect(dg);dg.connect(dst)}
+  return inp;
+}
+
+function toWav(buf){
+  const nc=buf.numberOfChannels,sr=buf.sampleRate,len=buf.length*nc*2,ab=new ArrayBuffer(44+len),v=new DataView(ab);
+  const ws=(o,s)=>{for(let i=0;i<s.length;i++)v.setUint8(o+i,s.charCodeAt(i))};
+  ws(0,'RIFF');v.setUint32(4,36+len,true);ws(8,'WAVE');ws(12,'fmt ');v.setUint32(16,16,true);v.setUint16(20,1,true);
+  v.setUint16(22,nc,true);v.setUint32(24,sr,true);v.setUint32(28,sr*nc*2,true);v.setUint16(32,nc*2,true);v.setUint16(34,16,true);ws(36,'data');v.setUint32(40,len,true);
+  const ch=[];for(let c=0;c<nc;c++)ch.push(buf.getChannelData(c));let o=44;
+  for(let i=0;i<buf.length;i++)for(let c=0;c<nc;c++){const s=Math.max(-1,Math.min(1,ch[c][i]));v.setInt16(o,s<0?s*0x8000:s*0x7FFF,true);o+=2}
+  return new Blob([ab],{type:'audio/wav'});
+}
+
+async function genBeat(sec=180){
+  toast('⚡ Generujem 3:00 Pro Beat...',4000);
+  const sr=44100,oc=new OfflineAudioContext(2,sr*sec,sr),mst=oc.createDynamicsCompressor();mst.threshold.value=-10;mst.connect(oc.destination);
+  const nb=oc.createBuffer(1,sr*.3,sr),nd=nb.getChannelData(0);for(let i=0;i<nd.length;i++)nd[i]=Math.random()*2-1;
+  const chds=[[220,261.6,329.6],[174.6,220,261.6],[261.6,329.6,392],[196,246.9,293.7]],bs=[55,43.65,65.4,49];
+  for(let st=0;st<Math.floor(sec/.25);st++){
+    const t=st*.25,b=st%8,ci=Math.floor(st/8)%4;
+    if(b===0||b===3||b===4){const o=oc.createOscillator(),g=oc.createGain();o.frequency.setValueAtTime(140,t);o.frequency.exponentialRampToValueAtTime(42,t+.1);g.gain.setValueAtTime(.85,t);g.gain.exponentialRampToValueAtTime(.001,t+.23);o.connect(g);g.connect(mst);o.start(t);o.stop(t+.24)}
+    if(b===2||b===6){const n=oc.createBufferSource(),f=oc.createBiquadFilter(),g=oc.createGain();n.buffer=nb;f.type='highpass';f.frequency.value=950;g.gain.setValueAtTime(.4,t);g.gain.exponentialRampToValueAtTime(.001,t+.17);n.connect(f);f.connect(g);g.connect(mst);n.start(t);n.stop(t+.18)}
+    const h=oc.createBufferSource(),hf=oc.createBiquadFilter(),hg=oc.createGain();h.buffer=nb;hf.type='highpass';hf.frequency.value=6500;hg.gain.setValueAtTime(b%2?0.08:0.15,t);hg.gain.exponentialRampToValueAtTime(.001,t+.05);h.connect(hf);hf.connect(hg);hg.connect(mst);h.start(t);h.stop(t+.06);
+    if(b===0){const bo=oc.createOscillator(),bg=oc.createGain();bo.type='triangle';bo.frequency.setValueAtTime(bs[ci],t);bg.gain.setValueAtTime(.5,t);bg.gain.exponentialRampToValueAtTime(.01,t+1.8);bo.connect(bg);bg.connect(mst);bo.start(t);bo.stop(t+1.9);
+      chds[ci].forEach(fr=>{const p=oc.createOscillator(),pf=oc.createBiquadFilter(),pg=oc.createGain();p.type='sawtooth';p.frequency.setValueAtTime(fr,t);pf.type='lowpass';pf.frequency.value=1050;pg.gain.setValueAtTime(.08,t);pg.gain.exponentialRampToValueAtTime(.004,t+1.9);p.connect(pf);pf.connect(pg);pg.connect(mst);p.start(t);p.stop(t+1.95)})}
+  }
+  return toWav(await oc.startRendering());
+}
+
+function drawWave(can,buf,col){
+  if(!can)return;const dpr=devicePixelRatio||1,r=can.getBoundingClientRect(),w=r.width||300,h=r.height||48;
+  can.width=w*dpr;can.height=h*dpr;const x=can.getContext('2d');x.scale(dpr,dpr);x.clearRect(0,0,w,h);if(!buf)return;
+  const d=buf.getChannelData(0),st=Math.ceil(d.length/w),amp=h/2,gr=x.createLinearGradient(0,0,w,0);
+  gr.addColorStop(0,col);gr.addColorStop(.5,'#00d9f5');gr.addColorStop(1,'#9d4edd');x.fillStyle=gr;
+  for(let i=0;i<w;i+=2){let mn=1,mx=-1;for(let j=0;j<st;j++){const v=d[i*st+j];if(v===undefined)break;if(v<mn)mn=v;if(v>mx)mx=v}x.fillRect(i,amp-Math.max(2,(mx-mn)*amp*.9)/2,1.5,Math.max(2,(mx-mn)*amp*.9))}
+}
+
+const totDur=()=>{if(S.beatBuf)return S.beatBuf.duration;let m=0;S.proj?.vTracks.forEach(t=>{const b=S.vBufs[t.id];if(b)m=Math.max(m,(t.st||0)+b.duration)});return m};
+const updPh=()=>{const t=totDur(),p=t>0?Math.min(100,(S.ph/t)*100):0;$('tCur').textContent=fmtT(S.ph);$('scrub').max=t||180;$('scrub').value=S.ph;qs('.ph').forEach(e=>e.style.left=p+'%')};
+
+async function initMic(){
+  const c=ensureCtx();if(micS)return micS;
+  try{
+    micS=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:!S.stuMic,noiseSuppression:!S.stuMic,autoGainControl:!S.stuMic,channelCount:1}});
+    const src=c.createMediaStreamSource(micS);micA=c.createAnalyser();micA.fftSize=256;src.connect(micA);
+    monG=c.createGain();monG.gain.value=S.mon?.85:0;src.connect(dspChain(c,monG,S.fx,imp));monG.connect(c.destination);
+    $('micSt').textContent='Aktívny';$('micSt').style.color='#00f5a0';
+    const arr=new Uint8Array(micA.frequencyBinCount);
+    (function loop(){if(!micA)return;micA.getByteTimeDomainData(arr);let mx=0;for(let i=0;i<arr.length;i++){const v=Math.abs(arr[i]-128)/128;if(v>mx)mx=v}$('vuFill').style.width=Math.min(100,mx*180)+'%';requestAnimationFrame(loop)})();
+    return micS;
+  }catch(e){toast('Povoľ prístup k mikrofónu v prehliadači!',3800);throw e}
+}
+
+function stopNodes(){srcs.forEach(s=>{try{s.stop()}catch(_){}});srcs=[];cancelAnimationFrame(raf);clearInterval(metT)}
+function pausePlay(){S.playing=false;stopNodes();$('bPlay').textContent='▶';$('bPlay').classList.remove('active')}
+
+function startPlay(from=S.ph){
+  const c=ensureCtx();stopNodes();const tot=totDur();if(tot<=0){toast('Najprv nahraj Beat!');return}if(from>=tot)from=0;
+  S.playing=true;pOff=from;pStart=c.currentTime;
+  const mg=c.createGain(),lim=c.createDynamicsCompressor();lim.threshold.value=-2;lim.ratio.value=12;mg.connect(lim);lim.connect(c.destination);
+  const p=S.proj,solo=p.beat.solo||p.vTracks.some(v=>v.solo);
+  if(S.beatBuf&&(solo?p.beat.solo:!p.beat.muted)){const s=c.createBufferSource(),g=c.createGain();s.buffer=S.beatBuf;g.gain.value=p.beat.vol??.85;s.connect(g);g.connect(mg);s.start(0,from);srcs.push(s)}
+  const vb=dspChain(c,mg,S.fx,imp);
+  p.vTracks.forEach(t=>{if(S.rec&&t.id===recTid)return;const b=S.vBufs[t.id];if(!b||!(solo?t.solo:!t.muted))return;const st=t.st||0;if(from>=st+b.duration)return;
+    const s=c.createBufferSource(),g=c.createGain();s.buffer=b;g.gain.value=t.vol??1;s.connect(g);g.connect(vb);from>=st?s.start(0,from-st):s.start(c.currentTime+(st-from),0);srcs.push(s)});
+  if(S.met)metT=setInterval(()=>{if(!S.playing)return;const o=c.createOscillator(),g=c.createGain();o.frequency.value=1100;g.gain.setValueAtTime(.15,c.currentTime);g.gain.exponentialRampToValueAtTime(.001,c.currentTime+.05);o.connect(g);g.connect(c.destination);o.start();o.stop(c.currentTime+.06)},500);
+  $('bPlay').textContent='⏸';$('bPlay').classList.add('active');
+  (function loop(){if(!S.playing)return;S.ph=pOff+(c.currentTime-pStart);updPh();
+    if(S.ph>=tot){S.ph=tot;updPh();if(S.rec)stopRec(true);else{pausePlay();S.ph=0;updPh()}return}raf=requestAnimationFrame(loop)})();
+}
+
+async function trigRec(){
+  if(S.rec){stopRec(false);return}
+  if(!S.beatBuf){toast('Najprv nahraj Beat alebo klikni ⚡ 3:00 Pro Beat!',3400);return}
+  let arm=S.proj.vTracks.find(t=>t.armed);if(!arm){arm=S.proj.vTracks[0];arm.armed=true;renderVTracks()}
+  if(S.ph>=S.beatBuf.duration-.1){S.ph=0;updPh()}
+  try{await initMic()}catch(_){return}
+  if(S.cnt)await new Promise(r=>{$('cntOv').classList.add('show');let n=3;$('cntNum').textContent=n;const iv=setInterval(()=>{n--;if(n<=0){clearInterval(iv);$('cntOv').classList.remove('show');r()}else $('cntNum').textContent=n},700)});
+  recTid=arm.id;recPh=Math.max(0,S.ph-(S.fx.lat||0)/1000);chunks=[];
+  const m=MediaRecorder.isTypeSupported('audio/webm;codecs=opus')?'audio/webm;codecs=opus':'';
+  mRec=m?new MediaRecorder(micS,{mimeType:m}):new MediaRecorder(micS);
+  mRec.ondataavailable=e=>{if(e.data?.size>0)chunks.push(e.data)};
+  mRec.onstop=async()=>{const bl=new Blob(chunks,{type:mRec.mimeType||'audio/webm'}),dec=await ensureCtx().decodeAudioData(await bl.arrayBuffer()),tr=S.proj.vTracks.find(t=>t.id===recTid);
+    if(tr){tr.blob=bl;tr.st=recPh;S.vBufs[tr.id]=dec;renderVTracks();await saveP(true)}};
+  S.rec=true;$('bRec').classList.add('on');$('di').classList.add('rec');startPlay(S.ph);mRec.start(100);
+  clearTimeout(autoT);autoT=setTimeout(()=>{if(S.rec)stopRec(true)},Math.max(50,(S.beatBuf.duration-S.ph)*1000)+60);
+  toast(`🔴 Nahrávam do konca beatu (${fmtT(S.beatBuf.duration)})`);
+}
+
+function stopRec(end){
+  if(!S.rec)return;S.rec=false;clearTimeout(autoT);$('bRec').classList.remove('on');$('di').classList.remove('rec');
+  if(mRec&&mRec.state!=='inactive')mRec.stop();pausePlay();
+  if(end){toast('⏹ Koniec beatu! Nahrávanie automaticky zastavené.',3800);S.ph=0;updPh()}else toast('✔ Hlas uložený do IndexedDB');
+}
+
+async function exportMix(){
+  const tot=totDur();if(tot<=0){toast('Prázdny projekt!');return}
+  $('exProg').style.display='block';$('exBar').style.width='30%';$('exTxt').textContent='Mixujem stopy 48kHz...';
+  await new Promise(r=>setTimeout(r,60));
+  const sr=48000,oc=new OfflineAudioContext(2,Math.ceil(sr*tot),sr),oImp=mkImp(oc,1.8,2.5);
+  const mb=oc.createGain(),gl=oc.createDynamicsCompressor(),lm=oc.createDynamicsCompressor(),mk=oc.createGain();
+  gl.threshold.value=-12;gl.ratio.value=3;lm.threshold.value=-1.2;lm.ratio.value=20;lm.attack.value=.001;mk.gain.value=1.12;
+  mb.connect(gl);gl.connect(mk);mk.connect(lm);lm.connect(oc.destination);
+  const p=S.proj,solo=p.beat.solo||p.vTracks.some(v=>v.solo);
+  if(S.beatBuf&&(solo?p.beat.solo:!p.beat.muted)){const s=oc.createBufferSource(),g=oc.createGain();s.buffer=S.beatBuf;g.gain.value=p.beat.vol??.85;s.connect(g);g.connect(mb);s.start(0)}
+  const vb=dspChain(oc,mb,S.fx,oImp);
+  p.vTracks.forEach(t=>{const b=S.vBufs[t.id];if(!b||!(solo?t.solo:!t.muted))return;const s=oc.createBufferSource(),g=oc.createGain();s.buffer=b;g.gain.value=t.vol??1;s.connect(g);g.connect(vb);s.start(t.st||0)});
+  $('exBar').style.width='75%';$('exTxt').textContent='Aplikujem Limiter & WAV Export...';
+  const wav=toWav(await oc.startRendering());S.master=wav;$('exBar').style.width='100%';$('exTxt').textContent='Hotovo!';
+  $('exAud').src=URL.createObjectURL(wav);$('exMeta').textContent=`WAV 48kHz • ${(wav.size/1048576).toFixed(1)} MB`;$('exRes').style.display='block';
+  toast('💿 Poly Song vyexportovaný vo vysokej kvalite!');
+}
+
+const mkProj=n=>({id:'p_'+Date.now(),owner:S.user.username,name:n||'Nový Poly Song',upd:Date.now(),beat:{name:'',blob:null,vol:.85,muted:false,solo:false},
+vTracks:[{id:'v_'+Date.now(),name:'Hlavný Vokál 1',blob:null,st:0,vol:1,muted:false,solo:false,armed:true,col:COLS[0]}],fx:{...S.fx}});
+async function saveP(silent){if(!S.proj)return;S.proj.name=$('pTitle').value.trim()||'Song';S.proj.upd=Date.now();S.proj.fx={...S.fx};await DB.put('p',S.proj);if(!silent)toast('💾 Uložené do IndexedDB!')}
+
+async function loadProj(p){
+  pausePlay();S.proj=p;S.beatBuf=null;S.vBufs={};S.ph=0;if(p.fx){S.fx={...S.fx,...p.fx};syncFx()}
+  $('pTitle').value=p.name;$('bVol').value=p.beat.vol??.85;$('bVolT').textContent=Math.round((p.beat.vol??.85)*100)+'%';
+  const c=ensureCtx();if(p.beat.blob)S.beatBuf=await c.decodeAudioData(await p.beat.blob.arrayBuffer());
+  for(const vt of p.vTracks)if(vt.blob)S.vBufs[vt.id]=await c.decodeAudioData(await vt.blob.arrayBuffer());
+  refBeat();renderVTracks();updPh();$('exRes').style.display='none';$('exProg').style.display='none';go('scr-studio');
+}
+
+function refBeat(){
+  const b=S.proj.beat,bg=$('bBadge');
+  if(S.beatBuf){$('bName').textContent='🎵 '+(b.name||'Beat');$('bEmp').style.display='none';const d=fmtT(S.beatBuf.duration);$('tTot').textContent=d;bg.textContent='Auto-Stop: '+d;bg.classList.remove('warn');drawWave($('bCan'),S.beatBuf,'#00d9f5')}
+  else{$('bName').textContent='🎵 Beat (Žiadny)';$('bEmp').style.display='flex';$('tTot').textContent='00:00.0';bg.textContent='Najprv nahraj Beat';bg.classList.add('warn');$('bCan').getContext('2d').clearRect(0,0,400,60)}
+  $('bMute').classList.toggle('m',!!b.muted);$('bSolo').classList.toggle('s',!!b.solo);
+}
+
+function renderVTracks(){
+  const l=$('vList');l.innerHTML='';
+  S.proj.vTracks.forEach(t=>{
+    const b=S.vBufs[t.id],d=document.createElement('div');d.className=`track ${t.armed?'armed':''}`;
+    d.innerHTML=`<div class="tr-hdr"><span class="tr-name" style="color:${t.col}">● ${t.name}</span><div style="display:flex;gap:4px">
+      <button class="m-btn ${t.armed?'a':''}" data-a="arm">REC</button><button class="m-btn ${t.muted?'m':''}" data-a="m">M</button><button class="m-btn ${t.solo?'s':''}" data-a="s">S</button>
+      ${S.proj.vTracks.length>1?'<button class="m-btn" data-a="d" style="color:#ff5c7c">✕</button>':''}</div></div>
+      <div class="wbox"><canvas class="wcan" id="vc_${t.id}"></canvas><div class="ph"></div><div class="wempty" style="display:${b?'none':'flex'}">${t.armed?'🎙️ Pripravené (stlač červené REC)':'Klikni REC na stope'}</div></div>
+      <div class="sl-row"><span>Hlas</span><input type="range" class="sl" min="0" max="1.5" step="0.01" value="${t.vol}"><span>${Math.round(t.vol*100)}%</span></div>`;
+    d.querySelector('[data-a="arm"]').onclick=()=>{S.proj.vTracks.forEach(x=>x.armed=false);t.armed=true;renderVTracks()};
+    d.querySelector('[data-a="m"]').onclick=()=>{t.muted=!t.muted;renderVTracks()};
+    d.querySelector('[data-a="s"]').onclick=()=>{t.solo=!t.solo;renderVTracks()};
+    const dl=d.querySelector('[data-a="d"]');if(dl)dl.onclick=()=>{S.proj.vTracks=S.proj.vTracks.filter(x=>x.id!==t.id);delete S.vBufs[t.id];if(!S.proj.vTracks.some(x=>x.armed))S.proj.vTracks[0].armed=true;renderVTracks()};
+    d.querySelector('.sl').oninput=e=>{t.vol=+e.target.value;e.target.nextElementSibling.textContent=Math.round(t.vol*100)+'%'};
+    l.appendChild(d);if(b)requestAnimationFrame(()=>drawWave($('vc_'+t.id),b,t.col));
+  });updPh();
+}
+
+async function renderHub(){
+  $('uName').textContent=S.user.username;$('uAv').textContent=S.user.username[0].toUpperCase();
+  const ps=await DB.byOwner(S.user.username);$('pCnt').textContent=ps.length;const l=$('pList');l.innerHTML='';
+  if(!ps.length){l.innerHTML='<div class="card" style="text-align:center;color:var(--mut);font-size:11px;margin-top:8px">Zatiaľ žiadne projekty. Vytvor prvý song!</div>';return}
+  ps.forEach(p=>{const e=document.createElement('div');e.className='proj-item';
+    e.innerHTML=`<div><b style="font-size:13px">${p.name}</b><div style="font-size:10px;color:var(--mut)">${p.beat?.name?'🎵 '+p.beat.name:'Bez beatu'} • 🎙️ ${p.vTracks.filter(v=>v.blob).length} stôp</div></div>
+    <div style="display:flex;gap:6px;align-items:center"><button class="m-btn" data-d="1" style="color:#ff5c7c">🗑</button><span style="color:#00d9f5">➔</span></div>`;
+    e.onclick=ev=>{if(!ev.target.dataset.d)loadProj(p)};
+    e.querySelector('[data-d]').onclick=async ev=>{ev.stopPropagation();await DB.del('p',p.id);renderHub()};l.appendChild(e)});
+}
+
+const PRES={studio:{dbl:.35,rev:.25,del:.12,eq:4,cmp:.7},poly:{dbl:.85,rev:.45,del:.25,eq:5,cmp:.8},trap:{dbl:.5,rev:.35,del:.38,eq:7.5,cmp:.88},raw:{dbl:0,rev:.05,del:0,eq:1,cmp:.25}};
+function syncFx(){$('fDbl').value=S.fx.dbl;$('vDbl').textContent=Math.round(S.fx.dbl*100)+'%';$('fRev').value=S.fx.rev;$('vRev').textContent=Math.round(S.fx.rev*100)+'%';
+  $('fDel').value=S.fx.del;$('vDel').textContent=Math.round(S.fx.del*100)+'%';$('fEq').value=S.fx.eq;$('vEq').textContent=(S.fx.eq>=0?'+':'')+S.fx.eq+' dB';
+  $('fCmp').value=S.fx.cmp;$('vCmp').textContent=Math.round(S.fx.cmp*100)+'%';$('fLat').value=S.fx.lat;$('vLat').textContent=S.fx.lat+' ms';
+  qs('.p-chip').forEach(c=>c.classList.toggle('active',c.dataset.p===S.fx.p))}
+
+addEventListener('DOMContentLoaded',async()=>{
+  await DB.init();const ses=await DB.get('s','cur');if(ses?.username)S.user=await DB.get('u',ses.username);
+  $('btnEnter').onclick=async()=>{ensureCtx();if(S.user){await renderHub();go('scr-proj')}else go('scr-auth')};
+  $('btnBackIntro').onclick=()=>go('scr-intro');
+  $('tLog').onclick=()=>{$('tLog').classList.add('active');$('tReg').classList.remove('active');$('fLog').style.display='block';$('fReg').style.display='none'};
+  $('tReg').onclick=()=>{$('tReg').classList.add('active');$('tLog').classList.remove('active');$('fReg').style.display='block';$('fLog').style.display='none'};
+  $('fReg').onsubmit=async e=>{e.preventDefault();const u=$('rUser').value.trim();if(await DB.get('u',u)){toast('Meno už existuje!');return}
+    const usr={username:u,email:$('rMail').value.trim(),ph:await hashPw($('rPass').value)};await DB.put('u',usr);await DB.put('s',{id:'cur',username:u});S.user=usr;await renderHub();go('scr-proj')};
+  $('fLog').onsubmit=async e=>{e.preventDefault();const u=$('lUser').value.trim(),usr=await DB.get('u',u);
+    if(!usr||usr.ph!==await hashPw($('lPass').value)){toast('Nesprávne údaje!');return}await DB.put('s',{id:'cur',username:u});S.user=usr;await renderHub();go('scr-proj')};
+  $('btnOut').onclick=async()=>{await DB.del('s','cur');S.user=null;go('scr-auth')};
+  $('btnNewP').onclick=async()=>{const p=mkProj('Môj Hit');await DB.put('p',p);loadProj(p)};
+  $('btnExit').onclick=async()=>{if(S.rec)stopRec(false);pausePlay();await saveP(true);await renderHub();go('scr-proj')};
+  $('btnSave').onclick=()=>saveP(false);
+  qs('.d-btn').forEach(b=>b.onclick=()=>{qs('.d-btn').forEach(x=>x.classList.remove('active'));qs('.panel').forEach(x=>x.classList.remove('active'));b.classList.add('active');$('pan-'+b.dataset.pan).classList.add('active')});
+  $('bPlay').onclick=()=>{if(!S.rec)S.playing?pausePlay():startPlay(S.ph)};
+  $('bStop').onclick=()=>{if(S.rec)stopRec(false);pausePlay();S.ph=0;updPh()};
+  $('bRec').onclick=trigRec;
+  $('scrub').oninput=e=>{if(S.rec)return;S.ph=+e.target.value;updPh();if(S.playing)startPlay(S.ph)};
+  $('bCnt').onclick=e=>{S.cnt=!S.cnt;e.currentTarget.classList.toggle('active',S.cnt)};
+  $('bMet').onclick=e=>{S.met=!S.met;e.currentTarget.classList.toggle('active',S.met)};
+  $('bMon').onclick=async e=>{S.mon=!S.mon;e.currentTarget.classList.toggle('active',S.mon);if(S.mon&&!micS)await initMic().catch(()=>{});if(monG)monG.gain.value=S.mon?.85:0;toast(S.mon?'🎧 Odposluch ZAPNUTÝ':'🎧 Odposluch VYPNUTÝ')};
+  $('fBeat').onchange=async e=>{const f=e.target.files[0];if(!f)return;try{S.beatBuf=await ensureCtx().decodeAudioData(await f.arrayBuffer());S.proj.beat.blob=f;S.proj.beat.name=f.name.replace(/\.[^/.]+$/,'');S.ph=0;refBeat();updPh();await saveP(true);toast('✔ Beat načítaný!')}catch(_){toast('Nepodporovaný formát')}};
+  $('bGen').onclick=async()=>{const wb=await genBeat(180);S.beatBuf=await ensureCtx().decodeAudioData(await wb.arrayBuffer());S.proj.beat.blob=wb;S.proj.beat.name='Aura Pro Beat (3:00)';S.ph=0;refBeat();updPh();await saveP(true);toast('⚡ 3:00 Pro Beat pripravený!')};
+  $('bVol').oninput=e=>{S.proj.beat.vol=+e.target.value;$('bVolT').textContent=Math.round(S.proj.beat.vol*100)+'%'};
+  $('bMute').onclick=()=>{S.proj.beat.muted=!S.proj.beat.muted;refBeat()};$('bSolo').onclick=()=>{S.proj.beat.solo=!S.proj.beat.solo;refBeat()};
+  $('bAddV').onclick=()=>{const i=S.proj.vTracks.length+1;S.proj.vTracks.forEach(t=>t.armed=false);S.proj.vTracks.push({id:'v_'+Date.now()+i,name:'Vokál '+i,blob:null,st:0,vol:1,muted:false,solo:false,armed:true,col:COLS[(i-1)%COLS.length]});renderVTracks()};
+  qs('.p-chip').forEach(c=>c.onclick=()=>{S.fx={...S.fx,...PRES[c.dataset.p],p:c.dataset.p};syncFx()});
+  [['fDbl','dbl','vDbl',v=>Math.round(v*100)+'%'],['fRev','rev','vRev',v=>Math.round(v*100)+'%'],['fDel','del','vDel',v=>Math.round(v*100)+'%'],['fEq','eq','vEq',v=>(v>=0?'+':'')+v+' dB'],['fCmp','cmp','vCmp',v=>Math.round(v*100)+'%'],['fLat','lat','vLat',v=>v+' ms']].forEach(([i,k,l,f])=>{$(i).oninput=e=>{S.fx[k]=+e.target.value;$(l).textContent=f(S.fx[k])}});
+  $('swMic').onclick=e=>{S.stuMic=!S.stuMic;e.currentTarget.classList.toggle('on',S.stuMic);if(micS){micS.getTracks().forEach(t=>t.stop());micS=null;micA=null}};
+  $('bExp').onclick=exportMix;
+  $('bDl').onclick=()=>{if(!S.master)return;const a=document.createElement('a');a.href=URL.createObjectURL(S.master);a.download=(S.proj.name||'PolySong').replace(/[^a-z0-9_-]/gi,'_')+'_48kHz.wav';a.click()};
+});
+</script>
+</body>
+</html>
